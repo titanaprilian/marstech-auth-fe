@@ -8,6 +8,7 @@ export default function Dashboard({ setToken, token }) {
   const navigate = useNavigate();
   const location = useLocation();
   const hasShownToast = useRef(false);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!hasShownToast.current && location.state?.loginSuccess) {
@@ -39,30 +40,37 @@ export default function Dashboard({ setToken, token }) {
   }, [token]);
 
   const handleLogout = async () => {
-    const confirm = window.confirm("Are you sure you want to log out?");
-    if (!confirm) return; // User canceled
+    const confirmLogout = window.confirm("Are you sure you want to log out?");
+    if (!confirmLogout) return;
 
-    setToken(null);
-    localStorage.removeItem("token");
+    setLoading(true);
 
     try {
-      // 2️⃣ Call backend logout API
-      await fetch("http://localhost:3000/api/logout", {
-        method: "POST",
+      const res = await fetch("http://localhost:3000/api/logout", {
+        method: "DELETE",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
       });
+
+      if (res.ok) {
+        setToken(null);
+        localStorage.removeItem("token");
+        localStorage.setItem("logoutSuccess", "true");
+
+        navigate("/login", {
+          state: { logoutSuccess: true },
+          replace: true,
+        });
+      } else {
+        console.error("Logout failed");
+      }
     } catch (err) {
       console.error("Logout API error:", err);
+    } finally {
+      setLoading(false);
     }
-
-    // 3️⃣ Redirect to login page
-    navigate("/login", {
-      state: { logoutSuccess: true },
-      replace: true,
-    });
   };
 
   return (
@@ -94,9 +102,32 @@ export default function Dashboard({ setToken, token }) {
           </a>
           <button
             onClick={handleLogout}
-            className="w-full text-left py-2 px-4 rounded hover:bg-blue-500 transition cursor-pointer"
+            disabled={loading}
+            className="w-full text-left py-2 px-4 rounded hover:bg-blue-500 transition cursor-pointer flex gap-2 disabled:cursor-not-allowed"
           >
-            Logout
+            {loading ? (
+              <svg
+                className="animate-spin h-5 w-5 mr-2 text-white"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                ></circle>
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8v8H4z"
+                ></path>
+              </svg>
+            ) : null}
+            {loading ? "Logging out..." : "Logout"}
           </button>
         </nav>
       </aside>

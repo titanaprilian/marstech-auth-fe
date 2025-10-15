@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import logo from "../assets/marstech-logo.png";
 import toast from "react-hot-toast";
 
@@ -8,18 +8,13 @@ export default function Login({ setToken }) {
   const [form, setForm] = useState({ username: "", password: "" });
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const location = useLocation();
-  const hasShownToast = useRef(false);
 
   useEffect(() => {
-    if (location.state?.logoutSuccess) {
+    if (localStorage.getItem("logoutSuccess") === "true") {
       toast.success("You have logged out successfully!");
-      hasShownToast.current = true;
-
-      // Clear the state so it won’t trigger again
-      navigate(location.pathname, { replace: true, state: {} });
+      localStorage.removeItem("logoutSuccess");
     }
-  }, [location, navigate]);
+  }, []);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -41,7 +36,6 @@ export default function Login({ setToken }) {
         localStorage.setItem("token", data.token); // optional persistent login
         navigate("/dashboard", {
           state: { loginSuccess: true },
-          replace: true,
         });
       } else {
         setMessage(data.message);

@@ -23,18 +23,25 @@ export default function Register() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      const data = await res.json();
-      setMessage(data.message);
+
+      const json = await res.json();
 
       if (res.ok) {
-        toast.success("Registration successful! Redirecting to login...");
+        setMessage("");
+        toast.success("Registration successful! Redirecting to login page...", {
+          duration: 2000,
+        });
         setTimeout(() => navigate("/login"), 2000);
+      } else {
+        toast.error("Registration Failed!");
+        setMessage(json.message);
+        setLoading(false);
       }
     } catch (err) {
       console.error(err);
       setMessage("Something went wrong");
-    } finally {
-      setLoading(false); // stop loading
+
+      setLoading(false);
     }
   };
 
